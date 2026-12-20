@@ -1,0 +1,162 @@
+# Blush: colors and styles for text in a terminal.
+#
+# A style is a fn from text to text, so styles are chained with `|>`. Whether the escape sequences
+# are written is up to the handler of Ink: the code that styles text does not know.
+
+import Std.Env.{Env}
+
+## Whether text is styled.
+pub effect Ink {
+  fn enabled() -> Bool
+}
+
+## Styles text.
+pub handler Colored: Ink {
+  fn enabled() { True }
+}
+
+## Leaves text as it is. For tests, and for output that is not for people.
+pub handler Plain: Ink {
+  fn enabled() { False }
+}
+
+## Styles text if `wanted` says so. `terminal` is whether the output goes to a terminal.
+pub handler Auto(on: Bool): Ink {
+  init(terminal: Bool) { Self(on: wanted(terminal)) }
+
+  fn enabled() { self.on }
+}
+
+## Whether the person who runs the program wants styles: not with NO_COLOR, always with FORCE_COLOR
+## (except for `0`), and otherwise on a terminal whose TERM is not `dumb`. NO_COLOR goes before
+## FORCE_COLOR, and an empty variable counts as not set.
+pub fn wanted(terminal: Bool) -> Bool uses { Env } {
+  env <- Env
+  (env.get("NO_COLOR").or(""), env.get("FORCE_COLOR").or("")) match {
+    ("", "")  -> terminal && env.get("TERM") != Some("dumb")
+    ("", "0") -> False
+    ("", _)   -> True
+    _         -> False
+  }
+}
+
+# ---- Styles ----
+
+pub fn bold(text: String) -> String uses { Ink } { styled(text, "1", "22") }
+
+pub fn dim(text: String) -> String uses { Ink } { styled(text, "2", "22") }
+
+pub fn italic(text: String) -> String uses { Ink } { styled(text, "3", "23") }
+
+pub fn underline(text: String) -> String uses { Ink } { styled(text, "4", "24") }
+
+## Swaps the colors of the text and of the background.
+pub fn inverse(text: String) -> String uses { Ink } { styled(text, "7", "27") }
+
+pub fn strike(text: String) -> String uses { Ink } { styled(text, "9", "29") }
+
+# ---- Colors ----
+
+pub fn red(text: String) -> String uses { Ink } { styled(text, "31", "39") }
+
+pub fn green(text: String) -> String uses { Ink } { styled(text, "32", "39") }
+
+pub fn yellow(text: String) -> String uses { Ink } { styled(text, "33", "39") }
+
+pub fn blue(text: String) -> String uses { Ink } { styled(text, "34", "39") }
+
+pub fn magenta(text: String) -> String uses { Ink } { styled(text, "35", "39") }
+
+pub fn cyan(text: String) -> String uses { Ink } { styled(text, "36", "39") }
+
+pub fn gray(text: String) -> String uses { Ink } { styled(text, "90", "39") }
+
+## The color `index` (0 to 255) of the palette of 256 colors.
+pub fn color(text: String, index: Int) -> String uses { Ink } {
+  styled(text, "38;5;#{index}", "39")
+}
+
+## The color `index` (0 to 255) of the palette behind the text.
+pub fn background(text: String, index: Int) -> String uses { Ink } {
+  styled(text, "48;5;#{index}", "49")
+}
+
+## A style inside of `text` may end with the same sequence as this one, so this one starts again
+## after it.
+fn styled(text: String, start: String, end: String) -> String uses { Ink } {
+  ink <- Ink
+  if ink.enabled() && text != "" {
+    (start, end) = ("#{CSI}#{start}m", "#{CSI}#{end}m")
+    "#{start}#{text.split(end).join("#{end}#{start}")}#{end}"
+  } else {
+    text
+  }
+}
+
+# ---- Text with styles in it ----
+
+const CSI: String = "\u{1b}["
+
+## `text` without its styles, and without other sequences that start with ESC `[`.
+pub fn strip(text: String) -> String {
+  text.split(CSI) match {
+    []              -> ""
+    [first, ..rest] -> [first, ..rest.map(after_sequence)].join("")
+  }
+}
+
+## The number of columns that `text` takes in a terminal. Its styles take none, and an East Asian
+## wide character or an emoji takes two.
+pub fn width(text: String) -> Int {
+  strip(text).chars().fold(0, |sum, char| sum + char_width(char))
+}
+
+## `text` with spaces after it, up to `columns`.
+pub fn pad_end(text: String, columns: Int) -> String {
+  "#{text}#{spaces(columns - width(text))}"
+}
+
+## `text` with spaces before it, up to `columns`.
+pub fn pad_start(text: String, columns: Int) -> String {
+  "#{spaces(columns - width(text))}#{text}"
+}
+
+fn spaces(count: Int) -> String {
+  if count <= 0 { "" } else { " #{spaces(count - 1)}" }
+}
+
+## What follows the parameters and the final character, from `@` to `~`, of a sequence.
+fn after_sequence(text: String) -> String {
+  after_final(text.code_points()).filter_map(String.from_code_point).join("")
+}
+
+fn after_final(code_points: List[Int]) -> List[Int] {
+  code_points match {
+    []                                              -> []
+    [point, ..rest] where point < 64 || point > 126 -> after_final(rest)
+    [_, ..rest]                                     -> rest
+  }
+}
+
+fn char_width(char: String) -> Int {
+  char.code_points().head() match {
+    Some(point) where WIDE.any(|(first, last)| point >= first && point <= last) -> 2
+    _                                                                           -> 1
+  }
+}
+
+const WIDE: List[(Int, Int)] = [
+  (4352, 4447),
+  (11904, 12350),
+  (12353, 19903),
+  (19968, 42191),
+  (44032, 55203),
+  (63744, 64255),
+  (65072, 65135),
+  (65281, 65376),
+  (65504, 65510),
+  (127744, 128591),
+  (128640, 128767),
+  (129280, 129535),
+  (131072, 262141),
+]

@@ -1,0 +1,88 @@
+import Std.Env.{Env}
+
+import Lib.{
+  Colored,
+  Ink,
+  Plain,
+  bold,
+  color,
+  dim,
+  green,
+  pad_end,
+  pad_start,
+  red,
+  strip,
+  wanted,
+  width,
+}
+
+## The environment variables.
+handler Variables(list: List[(String, String)]): Env {
+  init(list: List[(String, String)]) { Self(list:) }
+
+  fn get(name) { self.list.find(|(key, _)| key == name).map(|(_, value)| value) }
+}
+
+@test
+fn a_style_is_around_the_text() {
+  with Colored {
+    assert red("a") == "\u{1b}[31ma\u{1b}[39m"
+    assert color("a", 214) == "\u{1b}[38;5;214ma\u{1b}[39m"
+  }
+}
+
+@test
+fn styles_are_chained() {
+  with Colored { assert ("a" |> red |> bold) == "\u{1b}[1m\u{1b}[31ma\u{1b}[39m\u{1b}[22m" }
+}
+
+@test
+fn a_color_goes_on_after_another_inside_of_it() {
+  with Colored {
+    assert red("a#{green("b")}c") == "\u{1b}[31ma\u{1b}[32mb\u{1b}[39m\u{1b}[31mc\u{1b}[39m"
+    assert strip(bold("a#{dim("b")}c")) == "abc"
+  }
+}
+
+@test
+fn no_text_has_no_style() {
+  with Colored { assert red("") == "" }
+}
+
+@test
+fn without_ink_the_text_stays() {
+  with Plain { assert ("a" |> red |> bold) == "a" }
+}
+
+@test
+fn strip_takes_only_the_sequences() {
+  assert strip("\u{1b}[1;38;5;9mりんご[m]\u{1b}[0m!\u{1b}[2K") == "りんご[m]!"
+  assert strip("plain") == "plain"
+  assert strip("cut \u{1b}[3") == "cut "
+}
+
+@test
+fn padding_counts_columns() {
+  with Colored {
+    assert width(red("りんご")) == 6
+    assert strip(pad_end(red("ab"), 4)) == "ab  "
+    assert pad_start("りんご", 8) == "  りんご"
+    assert pad_end("abc", 2) == "abc"
+  }
+}
+
+fn decide(list: List[(String, String)], terminal: Bool) -> Bool {
+  with Variables(list:) { wanted(terminal) }
+}
+
+@test
+fn the_environment_decides() {
+  assert decide([], True)
+  assert !decide([], False)
+  assert !decide([("TERM", "dumb")], True)
+  assert !decide([("NO_COLOR", "1")], True)
+  assert decide([("NO_COLOR", "")], True)
+  assert decide([("FORCE_COLOR", "1")], False)
+  assert !decide([("FORCE_COLOR", "0")], True)
+  assert !decide([("NO_COLOR", "1"), ("FORCE_COLOR", "1")], True)
+}

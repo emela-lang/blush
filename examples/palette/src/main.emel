@@ -1,0 +1,65 @@
+# Every style and color of Blush. `emela run` writes them to a terminal and to a file alike;
+# `NO_COLOR=1 emela run` writes none.
+
+import Std.Process.{Process, Stdout}
+
+import Blush.{
+  Auto,
+  Ink,
+  background,
+  blue,
+  bold,
+  color,
+  cyan,
+  dim,
+  gray,
+  green,
+  inverse,
+  italic,
+  magenta,
+  pad_start,
+  red,
+  strike,
+  underline,
+  yellow,
+}
+
+fn main() {
+  with Process {
+    with Auto(terminal: True) {
+      out <- Stdout
+      out.print_line(
+        [
+          bold("bold"),
+          dim("dim"),
+          italic("italic"),
+          underline("underline"),
+          inverse("inverse"),
+          strike("strike"),
+        ].join("  "),
+      )
+      out.print_line(
+        [
+          red("red"),
+          green("green"),
+          yellow("yellow"),
+          blue("blue"),
+          magenta("magenta"),
+          cyan("cyan"),
+          gray("gray"),
+        ].join("  "),
+      )
+      [0, 1, 2, 3, 4, 5].each(|row| out.print_line(swatches(16 + row * 36, 36)))
+      out.print_line("りんご" |> color(203) |> bold)
+    }
+  }
+}
+
+## `count` colors of the palette from `first`, in a row.
+fn swatches(first: Int, count: Int) -> String uses { Ink } {
+  if count == 0 {
+    ""
+  } else {
+    "#{pad_start("", 2) |> background(first)}#{swatches(first + 1, count - 1)}"
+  }
+}
