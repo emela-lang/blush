@@ -3,6 +3,15 @@
 Colors and styles for text in a terminal, for [Emela](https://github.com/emela-lang/emela). Named
 after the red that the sun puts on the skin of an apple.
 
+## Install
+
+```toml
+[dependencies]
+"github.com/emela-lang/blush" = "v0.1.0" # x-release-please-version
+```
+
+## Usage
+
 ```emela
 import Std.Process.{Process, Stdout}
 
@@ -43,3 +52,7 @@ a terminal, because Emela has no way to ask without an external function: the pr
 A color inside of another one gives the outer one back: in `red("a#{green("b")}c")`, `c` is red.
 
 `examples/palette` shows them all.
+
+## License
+
+MIT
