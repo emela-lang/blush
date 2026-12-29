@@ -4,16 +4,26 @@ import Lib.{
   Colored,
   Ink,
   Plain,
+  background,
+  blue,
   bold,
   color,
+  cyan,
   dim,
+  gray,
   green,
+  inverse,
+  italic,
+  magenta,
   pad_end,
   pad_start,
   red,
+  strike,
   strip,
+  underline,
   wanted,
   width,
+  yellow,
 }
 
 ## The environment variables.
@@ -85,4 +95,56 @@ fn the_environment_decides() {
   assert decide([("FORCE_COLOR", "1")], False)
   assert !decide([("FORCE_COLOR", "0")], True)
   assert !decide([("NO_COLOR", "1"), ("FORCE_COLOR", "1")], True)
+}
+
+@test
+fn each_attribute_resets_just_that_attribute() {
+  with Colored {
+    assert italic("a") == "\u{1b}[3ma\u{1b}[23m"
+    assert underline("a") == "\u{1b}[4ma\u{1b}[24m"
+    assert inverse("a") == "\u{1b}[7ma\u{1b}[27m"
+    assert strike("a") == "\u{1b}[9ma\u{1b}[29m"
+  }
+}
+
+@test
+fn foreground_and_background_have_separate_resets() {
+  with Colored {
+    assert yellow("a") == "\u{1b}[33ma\u{1b}[39m"
+    assert blue("a") == "\u{1b}[34ma\u{1b}[39m"
+    assert magenta("a") == "\u{1b}[35ma\u{1b}[39m"
+    assert cyan("a") == "\u{1b}[36ma\u{1b}[39m"
+    assert gray("a") == "\u{1b}[90ma\u{1b}[39m"
+    assert background("a", 214) == "\u{1b}[48;5;214ma\u{1b}[49m"
+  }
+}
+
+@test
+fn strip_accepts_both_ends_of_the_final_byte_range() {
+  assert strip("\u{1b}[2@a\u{1b}[3~b") == "ab"
+  assert strip("\u{1b}[\u{7f}ma") == "a"
+}
+
+@test
+fn wide_characters_and_emoji_take_two_columns() {
+  assert width("ᄀ⺀ぁ一가豈︰！￠🌀🚀𠀀") == 24
+  assert width("🙏") == 2
+}
+
+@test
+fn nearby_narrow_characters_take_one_column_each() {
+  assert width("\u{303f}ꓐﬀ\u{fe70}｡🙐🜀🨀") == 8
+}
+
+@test
+fn styles_preserve_text_and_width() {
+  with Colored {
+    ["", "a", "りんご", "🚀", "a りんご 🚀"].each(|text| {
+      styled = text |> blue |> underline |> background(214)
+      assert strip(styled) == text
+      assert strip(strip(styled)) == strip(styled)
+      assert width(styled) == width(text)
+      assert width(pad_end(styled, 12)) == 12
+    })
+  }
 }
