@@ -1,0 +1,13 @@
+import Lib.{width}
+
+@test
+fn east_asian_width_boundaries() {
+  assert width("\u{4dc0}\u{4dff}") == 4
+  assert width("\u{2329}\u{232a}") == 4
+  assert width("\u{2328}\u{232b}") == 2
+  assert width("\u{303e}\u{303f}\u{3040}\u{3041}") == 6
+  assert width("\u{2e99}\u{2e9a}\u{2e9b}") == 5
+  assert width("\u{1f320}\u{1f321}\u{1f32d}") == 5
+  assert width("\u{16fe0}\u{17000}") == 4
+  assert width("\u{2fffd}\u{2fffe}\u{30000}") == 5
+}
