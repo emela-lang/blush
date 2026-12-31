@@ -21,10 +21,11 @@ pub handler Plain: Ink {
 }
 
 ## Styles text if `wanted` says so. `terminal` is whether the output goes to a terminal.
-pub handler Auto(on: Bool): Ink {
-  init(terminal: Bool) { Self(on: wanted(terminal)) }
-
-  fn enabled() { self.on }
+pub dyn handler Auto(terminal: Bool) -> Ink {
+  on = wanted(terminal)
+  provide {
+    fn enabled() { on }
+  }
 }
 
 ## Whether the person who runs the program wants styles: not with NO_COLOR, always with FORCE_COLOR

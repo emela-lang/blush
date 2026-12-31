@@ -25,7 +25,7 @@ import Blush.{
 }
 
 fn main() {
-  with Process {
+  with Process() {
     with Auto(terminal: True) {
       out <- Stdout
       out.print_line(

@@ -18,7 +18,7 @@ import Std.Process.{Process, Stdout}
 import Blush.{Auto, bold, green, red}
 
 fn main() {
-  with Process {
+  with Process() {
     with Auto(terminal: True) {
       out <- Stdout
       out.print_line("#{"ok" |> green |> bold} and #{red("not ok")}")

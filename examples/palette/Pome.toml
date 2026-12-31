@@ -1,7 +1,7 @@
 [pome]
 name = "github.com/emela-lang/blush/examples/palette"
 version = "0.1.0"
-emela = "0.29.2"
+emela = "0.30.0"
 
 [dependencies]
 "github.com/emela-lang/blush" = "v0.1.0"

@@ -1,6 +1,7 @@
 import Std.Env.{Env}
 
 import Lib.{
+  Auto,
   Colored,
   Ink,
   Plain,
@@ -17,10 +18,10 @@ import Lib.{
 }
 
 ## The environment variables.
-handler Variables(list: List[(String, String)]): Env {
-  init(list: List[(String, String)]) { Self(list:) }
-
-  fn get(name) { self.list.find(|(key, _)| key == name).map(|(_, value)| value) }
+dyn handler Variables(list: List[(String, String)]) -> Env {
+  provide {
+    fn get(name) { list.find(|(key, _)| key == name).map(|(_, value)| value) }
+  }
 }
 
 @test
@@ -73,6 +74,14 @@ fn padding_counts_columns() {
 
 fn decide(list: List[(String, String)], terminal: Bool) -> Bool {
   with Variables(list:) { wanted(terminal) }
+}
+
+@test
+fn auto_styles_when_the_environment_wants_it() {
+  auto = |list, terminal| with Variables(list:), Auto(terminal:) { red("a") }
+  assert auto([], True) == "\u{1b}[31ma\u{1b}[39m"
+  assert auto([], False) == "a"
+  assert auto([("NO_COLOR", "1")], True) == "a"
 }
 
 @test
